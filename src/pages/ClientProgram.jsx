@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { db } from "../firebase";
+import ProgramLibrary from "../components/ProgramLibrary";
 import { doc, getDoc, updateDoc, serverTimestamp } from "firebase/firestore";
 
 const PROGRAM_TEMPLATES = [
@@ -70,7 +71,7 @@ Détails à adapter selon le niveau, le matériel et l'objectif précis du clien
   },
 ];
 
-export function ClientProgram() {
+export function ClientProgram({ coach }) {
   const { clientId } = useParams();
 
   const [loading, setLoading] = useState(true);
@@ -80,6 +81,8 @@ export function ClientProgram() {
   const [templateId, setTemplateId] = useState("none");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     const loadClient = async () => {
@@ -115,12 +118,17 @@ export function ClientProgram() {
     if (!tpl.text) return;
 
     // Remplace le texte actuel par le modèle choisi
+    if (programText.trim() && programText !== tpl.text && !window.confirm("Remplacer le texte de l’éditeur ?")) return;
     setProgramText(tpl.text);
   };
 
   const handleSave = async (e) => {
     e.preventDefault();
-    setError("");
+    setSaveError("");
+    setSaved(false);
+    if (!programText.trim() || new TextEncoder().encode(programText).length > 500000) {
+      setSaveError("Le programme doit être non vide et inférieur à 500 Ko."); return;
+    }
     setSaving(true);
 
     try {
@@ -131,10 +139,10 @@ export function ClientProgram() {
         programUpdatedAt: serverTimestamp(),
       });
 
-      alert("Programme enregistré pour ce client ✅");
+      setSaved(true);
     } catch (err) {
       console.error(err);
-      setError("Impossible d'enregistrer le programme.");
+      setSaveError("Impossible d’enregistrer le programme. Le texte reste dans l’éditeur.");
     } finally {
       setSaving(false);
     }
@@ -160,7 +168,7 @@ export function ClientProgram() {
   return (
     <div
       style={{
-        padding: "40px",
+        padding: "24px 12px",
         maxWidth: "900px",
         margin: "0 auto",
       }}
@@ -172,6 +180,7 @@ export function ClientProgram() {
           justifyContent: "space-between",
           alignItems: "baseline",
           gap: 16,
+          flexWrap: "wrap",
         }}
       >
         <div>
@@ -223,6 +232,7 @@ export function ClientProgram() {
         </Link>
       </div>
 
+      <ProgramLibrary key={coach.uid} coachId={coach.uid} text={programText} level={programLevel} onApply={(text,level)=>{setProgramText(text);setProgramLevel(level||"");setSaved(false);}} />
       <form
         onSubmit={handleSave}
         style={{
@@ -320,7 +330,7 @@ export function ClientProgram() {
         </label>
         <textarea
           value={programText}
-          onChange={(e) => setProgramText(e.target.value)}
+          onChange={(e) => {setProgramText(e.target.value);setSaved(false);}}
           rows={12}
           style={{
             width: "100%",
@@ -336,9 +346,8 @@ export function ClientProgram() {
           placeholder={"Semaine 1 : …\nSemaine 2 : …\nSemaine 3 : …"}
         />
 
-        {error && (
-          <p style={{ color: "salmon", marginTop: 8 }}>{error}</p>
-        )}
+        {saveError && <p role="alert" style={{ color: "salmon" }}>{saveError}</p>}
+        {saved && <p role="status" style={{color:"#4ade80"}}>Programme enregistré pour ce client.</p>}
 
         <div
           style={{

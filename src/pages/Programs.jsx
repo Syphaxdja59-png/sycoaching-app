@@ -1,5 +1,5 @@
 // src/pages/Programs.jsx
-import React from "react";
+import React, { useEffect, useState } from "react";
 
 function formatProgram(programNote) {
   if (!programNote) return null;
@@ -35,6 +35,8 @@ function formatProgram(programNote) {
 }
 
 function ClientProgramsView({ userData }) {
+  const [selected, setSelected] = useState("all");
+  useEffect(() => setSelected("all"), [userData?.programNote]);
   if (!userData || !userData.programNote) {
     return (
       <div style={{ padding: "40px" }}>
@@ -53,7 +55,7 @@ function ClientProgramsView({ userData }) {
   return (
     <div
       style={{
-        padding: "40px",
+        padding: "24px 12px",
         maxWidth: "900px",
         margin: "0 auto",
       }}
@@ -77,6 +79,13 @@ function ClientProgramsView({ userData }) {
         </p>
       )}
 
+      {sections.length > 1 && <label style={{display:"grid",gap:6,marginTop:16}}>
+        Afficher une semaine
+        <select value={selected} onChange={e=>setSelected(e.target.value)} style={{padding:10,borderRadius:8}}>
+          <option value="all">Programme complet</option>
+          {sections.map((s,i)=><option key={i} value={String(i)}>{s.title}</option>)}
+        </select>
+      </label>}
       <div
         style={{
           marginTop: 16,
@@ -86,7 +95,7 @@ function ClientProgramsView({ userData }) {
           padding: 24,
         }}
       >
-        {sections.map((section, idx) => (
+        {sections.map((section, idx) => (selected === "all" || selected === String(idx)) && (
           <div key={idx} style={{ marginBottom: 24 }}>
             {!(sections.length === 1 && section.title === "Programme") && (
               <h2
@@ -103,6 +112,8 @@ function ClientProgramsView({ userData }) {
             <div
               style={{
                 whiteSpace: "pre-wrap",
+                overflowWrap: "anywhere",
+                lineHeight: 1.65,
                 fontSize: 14,
                 opacity: 0.9,
               }}

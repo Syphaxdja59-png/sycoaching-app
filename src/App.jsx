@@ -21,7 +21,7 @@ import "./styles.css";
 import { ensureExercisesSeeded } from "./services/firestore";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth, db } from "./firebase.js";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, onSnapshot } from "firebase/firestore";
 
 export default function App() {
   // langue
@@ -39,6 +39,7 @@ export default function App() {
   const [user, setUser] = useState(null);
   // données Firestore liées à l'utilisateur (role, objectif, etc.)
   const [userData, setUserData] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
 
   // appliquer le thème au <html>
   useEffect(() => {
@@ -57,30 +58,23 @@ export default function App() {
 
   // suivre la connexion Firebase + charger le doc `users/{uid}`
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
+    let stopProfile = () => {};
+    const unsub = onAuthStateChanged(auth, (firebaseUser) => {
+      stopProfile();
       setUser(firebaseUser);
-
-      if (!firebaseUser) {
-        setUserData(null);
-        return;
-      }
-
-      try {
-        const ref = doc(db, "users", firebaseUser.uid);
-        const snap = await getDoc(ref);
-
-        if (snap.exists()) {
-          setUserData({ id: snap.id, ...snap.data() });
-        } else {
-          setUserData(null);
-        }
-      } catch (err) {
+      setUserData(null);
+      setAuthLoading(!!firebaseUser);
+      if (!firebaseUser) return;
+      stopProfile = onSnapshot(doc(db, "users", firebaseUser.uid), snap => {
+        setUserData(snap.exists() ? { id: snap.id, ...snap.data() } : null);
+        setAuthLoading(false);
+      }, err => {
         console.error("Erreur chargement userData:", err);
         setUserData(null);
-      }
+        setAuthLoading(false);
+      });
     });
-
-    return () => unsub();
+    return () => { unsub(); stopProfile(); };
   }, []);
 
   const toggleTheme = () => {
@@ -89,11 +83,11 @@ export default function App() {
 
   // protège une route : seulement si connecté
   const requireAuth = (element) =>
-    user ? element : <Navigate to="/auth" replace />;
+    authLoading ? <p>Chargement…</p> : user ? element : <Navigate to="/auth" replace />;
 
   // protège une route : seulement si role === "coach"
   const requireCoach = (element) =>
-    user && userData?.role === "coach"
+    authLoading ? <p>Chargement…</p> : user && userData?.role === "coach"
       ? element
       : <Navigate to="/" replace />;
 
