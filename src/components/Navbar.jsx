@@ -1,10 +1,8 @@
-import React, { useEffect } from "react";
+import React from "react";
 import { Link, NavLink } from "react-router-dom";
 import { createI18n } from "../i18n";
 import { auth } from "../firebase";
 import { signOut } from "firebase/auth";
-
-const i18n = createI18n();
 
 export default function Navbar({
   lang,
@@ -14,9 +12,7 @@ export default function Navbar({
   user,
   userData,
 }) {
-  useEffect(() => {
-    i18n.setLang(lang);
-  }, [lang]);
+  const i18n = createI18n(lang);
 
   const handleLogout = async () => {
     try {
@@ -34,7 +30,7 @@ export default function Navbar({
 
   return (
     <div>
-      <div className="banner">{i18n.t("betaBanner")}</div>
+      <div className="banner">{i18n.t("betaBanner")} · Academy v1.1</div>
       <header className="header">
         <div className="brand">
           <img src="/logo/logo.svg" width="120" alt="SyCoaching" />
@@ -60,7 +56,7 @@ export default function Navbar({
           )}
           {isCoach && (
             <NavLink to="/admin" className={linkClass}>
-              {i18n.t("nav.coach")}
+              {i18n.t("nav.admin")}
             </NavLink>
           )}
           <NavLink to="/contact" className={linkClass}>
