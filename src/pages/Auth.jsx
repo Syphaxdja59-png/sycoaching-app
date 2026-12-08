@@ -6,7 +6,7 @@ import {
   createUserWithEmailAndPassword,
   signInWithPopup,
 } from "firebase/auth";
-import { doc, setDoc, serverTimestamp } from "firebase/firestore";
+import { doc, setDoc, getDoc, serverTimestamp } from "firebase/firestore";
 
 export default function AuthPage({ lang }) {
   const [mode, setMode] = useState("login"); // "login" ou "signup"
@@ -72,16 +72,16 @@ export default function AuthPage({ lang }) {
       const result = await signInWithPopup(auth, googleProvider);
       const user = result.user;
 
-      // On crée/merge le doc Firestore si besoin
-      await setDoc(
-        doc(db, "users", user.uid),
-        {
+      // Create only when missing: never overwrite an existing coach role.
+      const ref = doc(db, "users", user.uid);
+      const snap = await getDoc(ref);
+      if (!snap.exists()) {
+        await setDoc(ref, {
           email: user.email,
           role: "client",
           createdAt: serverTimestamp(),
-        },
-        { merge: true }
-      );
+        });
+      }
     } catch (err) {
       console.error(err);
       setError("Connexion Google impossible pour le moment.");
