@@ -80,9 +80,13 @@ function ProgramStatusBadge({ status }) {
 const Admin = ({ lang, user, userData }) => {
   const [users, setUsers] = useState([]);
   const [filter, setFilter] = useState("all");
+  const [search, setSearch] = useState("");
+  const [error,setError] = useState("");
+  const [loading,setLoading] = useState(true);
 
   useEffect(() => {
     const fetchUsers = async () => {
+      try {
       const querySnapshot = await getDocs(collection(db, "users"));
       setUsers(
         querySnapshot.docs.map((doc) => ({
@@ -90,12 +94,15 @@ const Admin = ({ lang, user, userData }) => {
           ...doc.data(),
         }))
       );
+      } catch(err) { console.error(err); setError("Impossible de charger les clients. Vérifie les autorisations Firebase."); }
+      finally { setLoading(false); }
     };
 
     fetchUsers();
   }, []);
 
   const filteredUsers = users.filter((u) => {
+    if (!(u.email || "").toLowerCase().includes(search.trim().toLowerCase())) return false;
     const status = getProgramStatus(u);
     if (filter === "no_program") return status === "no_program";
     if (filter === "stale") return status === "stale";
@@ -104,7 +111,7 @@ const Admin = ({ lang, user, userData }) => {
   });
 
   return (
-    <div style={{ padding: "40px" }}>
+    <div style={{ padding: "24px 12px" }}>
       <h1 style={{ textAlign: "center", marginBottom: 8 }}>
         Tableau de bord Coach
       </h1>
@@ -158,6 +165,10 @@ const Admin = ({ lang, user, userData }) => {
         </div>
       </div>
 
+      <label style={{display:"grid",gap:6,marginBottom:12}}>Rechercher un client par email<input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Email du client" style={{padding:10,borderRadius:8,maxWidth:400}} /></label>
+      {loading && <p>Chargement…</p>}
+      {error && <p role="alert">{error}</p>}
+      <div style={{overflowX:"auto"}}>
       <table
         style={{
           width: "100%",
@@ -220,6 +231,7 @@ const Admin = ({ lang, user, userData }) => {
           })}
         </tbody>
       </table>
+      </div>
     </div>
   );
 };
